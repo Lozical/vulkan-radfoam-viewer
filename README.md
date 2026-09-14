@@ -33,7 +33,7 @@ This project is a partial implementation of the [RadFoam](https://radfoam.github
 
 #### Step 1: Clone and prepare
 ```bash
-git clone https://github.com/lzlcs/vulkan-radfoam-viewer.git
+git clone https://github.com/Lozical/vulkan-radfoam-viewer.git
 cd vulkan-radfoam-viewer
 ```
 #### Step 2: Fix color artifacts
@@ -85,4 +85,4 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 ## Contact 📧
 For questions/suggestions:  
-[lzlcs](mailto:3012386836@qq.com) | [GitHub Issues](https://github.com/lzlcs/vulkan-radfoam-viewer/issues)
+[lzlcs](mailto:3012386836@qq.com) | [GitHub Issues](https://github.com/Lozical/vulkan-radfoam-viewer/issues)
