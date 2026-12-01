@@ -223,7 +223,9 @@ void Renderer::createRayTracingPipeline()
         {1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT},
         {2, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT},
     };
+    inputBindings.push_back({7, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT});
     auto inputSet = std::make_shared<DescriptorSet>(inputBindings);
+    inputSet->bindBuffers(7, {pModel->getGeometryBuffer()->getBuffer()});
     inputSet->bindBuffers(0, {uniformBuffer->getBuffer()});
     inputSet->bindBuffers(1, {pModel->getVertexBuffer()->getBuffer()});
     inputSet->bindBuffers(2, {pModel->getAdjacencyBuffer()->getBuffer()});

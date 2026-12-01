@@ -41,6 +41,15 @@ layout(std430, set = 0, binding = 2) readonly buffer Adjacency {
     int adjacency[];
 };
 
+struct GeometryVertex {
+    vec3 position;
+    uint adjacencyEnd;
+};
+
+layout(std430, set = 0, binding = 7) readonly buffer Geometry {
+    GeometryVertex geometry[];
+};
+
 layout(set = 1, binding = 0, rgba8) uniform writeonly image2D outputImage;
 
 layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
@@ -128,21 +137,21 @@ void main() {
     int n = 0;
     for (; n < maxSteps; n++) 
     {
-        uint adjacency_begin = (curr_node_idx == 0) ? 0 : VERTEX_FIELD(curr_node_idx - 1, offset);
-        uint adjacency_end = VERTEX_FIELD(curr_node_idx, offset);
+        uint adjacency_begin = (curr_node_idx == 0) ? 0 : geometry[curr_node_idx - 1].adjacencyEnd;
+        uint adjacency_end = geometry[curr_node_idx].adjacencyEnd;
         uint num_faces = adjacency_end - adjacency_begin;
 
         float next_t = 1e9;
         int next_node_idx = -1;
 
-        const vec3 currentPosition = VERTEX_FIELD(curr_node_idx, pos);
+        const vec3 currentPosition = geometry[curr_node_idx].position;
 
         // Find Next Voronoi
         for (int i = 0; i < num_faces; i++)
         {
             int node_idx = adjacency[adjacency_begin + i];
 
-            vec3 face_normal = vec3(VERTEX_FIELD(node_idx, pos) - currentPosition);
+            vec3 face_normal = vec3(geometry[node_idx].position - currentPosition);
             vec3 face_origin = currentPosition + face_normal / 2;
 
             float delta_distance = dot(face_normal, ray_direction);

@@ -108,6 +108,24 @@ void RadFoam::uploadRadFoam()
 
     vertexBuffer->uploadData(vertices.data(), vertexBufferSize);
 
+    // Keep traversal data densely packed for indexed neighbor reads.
+    struct GeometryVertex
+    {
+        float x, y, z;
+        uint32_t adjacencyEnd;
+    };
+    static_assert(sizeof(GeometryVertex) == 16);
+    std::vector<GeometryVertex> geometry;
+    geometry.reserve(vertices.size());
+    for (const auto& vertex : vertices)
+        geometry.push_back({vertex.pos.x, vertex.pos.y, vertex.pos.z, vertex.offset});
+
+    const VkDeviceSize geometryBytes = geometry.size() * sizeof(GeometryVertex);
+    geometryBuffer = std::make_shared<Buffer>(geometryBytes,
+        VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+        VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE);
+    geometryBuffer->uploadData(geometry.data(), geometryBytes);
+
     adjacencyBuffer = std::make_shared<Buffer>(adjacencyBufferSize,
                                                VK_BUFFER_USAGE_TRANSFER_DST_BIT |
                                                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,

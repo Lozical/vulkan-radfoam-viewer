@@ -48,11 +48,13 @@ BonsaiRenderer::BonsaiRenderer(const std::string& shaderPath, RadFoam& model, AA
         {2,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}};
     for (uint32_t binding = 3; binding < 7; ++binding)
         inputBindings.push_back({binding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT});
+    inputBindings.push_back({7, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT});
     auto input = std::make_shared<DescriptorSet>(inputBindings);
     target = std::make_shared<DescriptorSet>(std::vector<DescriptorSet::BindingInfo>{
         {0,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT}});
     input->bindBuffers(0,{uniform.getBuffer()});
     bindVertexChunks(*input, model, 3);
+    input->bindBuffers(7, {model.getGeometryBuffer()->getBuffer()});
     input->bindBuffers(2,{model.getAdjacencyBuffer()->getBuffer()});
     pipeline = std::make_unique<ComputePipeline>(shader.shaderModule,
         std::vector<VkDescriptorSetLayout>{input->getDescriptorSetLayout(), target->getDescriptorSetLayout()});

@@ -28,6 +28,7 @@ public:
     auto getNumVertices() { return this->numVertices; }
     auto getNumAdjacency() { return this->numAdjacency; }
     auto getVertexBuffer() { return vertexBuffer; }
+    auto getGeometryBuffer() { return geometryBuffer; }
     auto getAdjacencyBuffer() { return adjacencyBuffer; }
     auto &getVertices() { return vertices; }
 
@@ -36,6 +37,7 @@ public:
     std::vector<uint32_t> adjacency;
     std::shared_ptr<Buffer> vertexBuffer;
     std::shared_ptr<Buffer> adjacencyBuffer;
+    std::shared_ptr<Buffer> geometryBuffer;
     uint32_t numVertices;
     uint32_t numAdjacency;
 
