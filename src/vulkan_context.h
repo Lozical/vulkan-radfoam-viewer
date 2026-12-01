@@ -4,13 +4,11 @@
 #include <cstring>
 #include <stdexcept>
 #include <iostream>
-#include <span>
 #include <unordered_set>
-#include <format>
 #include "arguments.hpp"
 
-#define GLFW_INCLUDE_VULKAN
-#include <GLFW/glfw3.h>
+struct GLFWwindow;
+struct GLFWmonitor;
 
 class RadFoam;
 
@@ -25,13 +23,18 @@ public:
     VulkanContext &operator=(VulkanContext &&) = delete;
     static VulkanContext &getContext()
     {
+#ifdef __ANDROID__
+        static thread_local VulkanContext vkContext;
+#else
         static VulkanContext vkContext;
+#endif
         return vkContext;
     }
 
     auto getArgs() { return this->pArgs; }
     auto getInstance() const { return this->instance; }
     auto getSurface() const { return this->surface; }
+    auto getPhysicalDevice() const { return physicalDevice; }
     auto getDevice() const { return this->device; }
     // auto getModel() const { return this->pModel; }
     auto getAllocator() const { return this->allocator; }
@@ -53,7 +56,7 @@ public:
         return VK_NULL_HANDLE;
     }
 
-    void setArgs(auto pArgs) { this->pArgs = pArgs; }
+    void setArgs(std::shared_ptr<RadFoamVulkanArgs> pArgs) { this->pArgs = pArgs; }
     // void setModel(std::shared_ptr<RadFoam> pModel) { this->pModel = pModel; }
     void setSurface(VkSurfaceKHR surface) { this->surface = surface; }
     void setMonitor(GLFWmonitor *pMonitor) { this->pMonitor = pMonitor; }

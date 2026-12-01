@@ -451,7 +451,11 @@ namespace argparse {
             };
             argc = parse_subcommands();   // argc_ is the number of arguments that should be parsed after the subcommand has finished parsing
 
+#ifdef __ANDROID__
+            program_name = argv[0];
+#else
             program_name = std::filesystem::path(argv[0]).stem().string();
+#endif
             params = std::vector<std::string>(argv + 1, argv + argc);
 
             bool& _help = flag("?,help", "print help");

@@ -9,7 +9,7 @@ void VulkanContext::createDebugMessenger()
            const VkDebugUtilsMessengerCallbackDataEXT *pCallbackData,
            void *pUserData) -> VkBool32
     {
-        std::cout << std::format("{}\n\n", pCallbackData->pMessage);
+        std::cout << pCallbackData->pMessage << "\n\n";
         return VK_FALSE;
     };
 
@@ -46,7 +46,11 @@ void VulkanContext::createInstance(VkInstanceCreateFlags flags)
     appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
     appInfo.pEngineName = "No Engine";
     appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
+#ifdef __ANDROID__
+    appInfo.apiVersion = VK_API_VERSION_1_1;
+#else
     appInfo.apiVersion = VK_API_VERSION_1_3;
+#endif
 
     VkInstanceCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -125,7 +129,7 @@ void VulkanContext::createLogicalDevice(VkDeviceCreateFlags flags)
 
     vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
     vkGetPhysicalDeviceMemoryProperties(physicalDevice, &physicalDeviceMemoryProperties);
-    std::cout << std::format("Renderer: {}\n", physicalDeviceProperties.deviceName);
+    std::cout << "Renderer: " << physicalDeviceProperties.deviceName << '\n';
 }
 
 void VulkanContext::createVMAAllocator()

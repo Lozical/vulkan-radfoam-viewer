@@ -15,17 +15,11 @@ This project is a partial implementation of the [RadFoam](https://radfoam.github
 
 ---
 
-## Current Limitations ⚠️
-- **Platform Support**: Currently limited to Windows Vulkan implementations
-
----
-
 ## Build and Run 🛠️
 
 ### Prerequisites
-- [xmake](https://xmake.io/) build system
-- Vulkan SDK 1.3+
-- GPU with Vulkan 1.3 support
+- A Vulkan-capable GPU and its driver
+- A RadFoam scene in binary PLY format
 
 ### Quick Start
 
@@ -44,11 +38,38 @@ python convert.py -c [path/to/checkpoint]/config.yaml
 ▸ Input: RadFoam checkpoint directory config file
 ▸ Output: `sh_scene.ply` with corrected color data
 
-#### Step 3: Build and run
-```bash
-xmake b
-xmake r radfoam-vulkan-viewer [path/to/checkpoint]/sh_scene.ply
+#### Windows
+
+Install Xmake, Visual Studio with C++ desktop development, and the Vulkan SDK. Run these commands from PowerShell:
+
+```powershell
+xmake f -m release -y
+xmake -y
+xmake run radfoam-vulkan-viewer .\sh_scene.ply
 ```
+
+#### Linux
+
+Install Xmake, a C++20 compiler, GLFW, GLM, Vulkan headers and loader, and `glslangValidator`. On Debian or Ubuntu:
+
+```bash
+sudo apt install build-essential libglfw3-dev libglm-dev libvulkan-dev glslang-tools
+bash scripts/build_linux.sh
+xmake run radfoam-vulkan-viewer ./sh_scene.ply
+```
+
+Xmake compiles the compute shaders before building the desktop executable. Windows and Linux share the GLFW window and Vulkan renderer.
+
+#### Android
+
+Build on a Linux host with the Android NDK and SDK, Java `keytool`, `glslangValidator`, GLM and Vulkan headers, and the Android tools `aapt`, `zipalign`, `apksigner`, and `adb` on `PATH`. Install the SDK's `android-23` platform for packaging. Set `ANDROID_NDK_HOME` and `ANDROID_SDK_ROOT` if these are outside the script's default locations. The APK targets arm64 devices running Android 9 or later with Vulkan 1.1 support.
+
+```bash
+bash android/build.sh ./sh_scene.ply
+adb install -r build/android/RadFoam-Bonsai.apk
+```
+
+The Android app packages the scene and shaders and uses NativeActivity for input and presentation. Scene loading, AABB construction, and the compute shaders share source with the desktop targets.
 
 ## User Controls 🎮
 | Movement        | Rotation           |
@@ -65,7 +86,7 @@ xmake r radfoam-vulkan-viewer [path/to/checkpoint]/sh_scene.ply
 ## Future Roadmap 🚀
 1. 🔄 Dynamic swapchain recreation for window resizing
 2. 🎛️ Enhanced camera control parameters
-3. 📱 Cross-platform support (Android/MacOS Metal)
+3. 📱 macOS support
 4. 🧩 Modular architecture refactoring
 5. 🎨 Advanced material system integration
 

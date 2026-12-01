@@ -5,7 +5,7 @@
 std::vector<char> readFile(const std::string &filename)
 {
     std::ifstream file(filename, std::ios::ate | std::ios::binary);
-    assert(file.is_open() && "Failed to open shader file.");
+    if (!file) throw std::runtime_error("Could not open shader " + filename);
 
     size_t fileSize = (size_t)file.tellg();
     std::vector<char> buffer(fileSize);
@@ -17,7 +17,13 @@ std::vector<char> readFile(const std::string &filename)
 Shader::Shader(const std::string &filePath)
 {
     auto &context = VulkanContext::getContext();
-    std::vector<char> shaderCode = readFile(filePath);
+#ifdef RADFOAM_SHADER_DIRECTORY
+    const auto separator = filePath.find_last_of("/\\");
+    const auto name = filePath.substr(separator == std::string::npos ? 0 : separator + 1);
+    const auto shaderCode = readFile(std::string(RADFOAM_SHADER_DIRECTORY) + "/" + name);
+#else
+    const auto shaderCode = readFile(filePath);
+#endif
 
     VkShaderModuleCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;

@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : enable
 #extension GL_ARB_separate_shader_objects : enable
 
 struct AABB {
@@ -19,9 +20,15 @@ struct Vertex {
 };
 
 
+#ifdef ANDROID_VERTEX_CHUNKS
+#define VERTEX_BINDING 2
+#include "vertex_chunks.glsl"
+#else
 layout(std430, binding = 0) readonly buffer Vertices {
     Vertex vertices[];
 };
+#define VERTEX_FIELD(index, field) vertices[index].field
+#endif
 
 layout(std430, binding = 1) writeonly buffer AABBs {
     AABB leaves[];
@@ -29,15 +36,22 @@ layout(std430, binding = 1) writeonly buffer AABBs {
 
 layout(local_size_x = 256, local_size_y = 1, local_size_z = 1) in;
 
+#ifdef ANDROID_VERTEX_CHUNKS
+layout(push_constant) uniform SceneSize { uint vertexCount; };
+#endif
+
 void main() {
 
     uint idx = gl_GlobalInvocationID.x;
 
-    uint left = min(idx * 2, vertices.length() - 1);
-    uint right = min(left + 1, vertices.length() - 1);
+#ifndef ANDROID_VERTEX_CHUNKS
+    uint vertexCount = uint(vertices.length());
+#endif
+    uint left = min(idx * 2, vertexCount - 1);
+    uint right = min(left + 1, vertexCount - 1);
 
-    vec3 pos1 = vertices[left].pos;
-    vec3 pos2 = vertices[right].pos;
+    vec3 pos1 = VERTEX_FIELD(left, pos);
+    vec3 pos2 = VERTEX_FIELD(right, pos);
 
     leaves[idx].min = vec3(min(pos1.x, pos2.x), min(pos1.y, pos2.y), min(pos1.z, pos2.z));
     leaves[idx].max = vec3(max(pos1.x, pos2.x), max(pos1.y, pos2.y), max(pos1.z, pos2.z));

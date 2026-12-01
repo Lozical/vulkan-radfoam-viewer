@@ -1,4 +1,7 @@
-#include "RadFoam.hpp"
+#ifdef ANDROID_VERTEX_CHUNKS
+#include "vertex_chunks.hpp"
+#endif
+#include "radfoam.hpp"
 #include <stdexcept>
 #include <fstream>
 #include <queue>
@@ -17,31 +20,31 @@ struct RawVertex
 
 void RadFoam::parseHeader(std::istream &is)
 {
-    std::string line;
+    auto readLine = [&is] {
+        std::string line;
+        if (!std::getline(is, line))
+            throw std::runtime_error("Unexpected end of PLY header");
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        return line;
+    };
 
-    std::getline(is, line);
-    assert(line == "ply" && "Invalid PLY file");
-
-    std::getline(is, line);
-    assert(line.find("binary_little_endian") != std::string::npos &&
-           "Only binary little-endian format supported");
-
-    std::getline(is, line);
-    int vertexScanResult = sscanf(line.c_str(), "element vertex %u", &numVertices);
-    assert(vertexScanResult == 1 && "Missing vertex element");
+    if (readLine() != "ply")
+        throw std::runtime_error("Invalid PLY file");
+    if (readLine().find("binary_little_endian") == std::string::npos)
+        throw std::runtime_error("Only binary little-endian PLY is supported");
+    if (sscanf(readLine().c_str(), "element vertex %u", &numVertices) != 1 || numVertices == 0)
+        throw std::runtime_error("Missing or empty PLY vertex element");
 
     for (int i = 0; i < 53; ++i)
-        assert(std::getline(is, line) && "Unexpected end of header");
+        readLine();
 
-    std::getline(is, line);
-    int adjScanResult = sscanf(line.c_str(), "element adjacency %u", &numAdjacency);
-    assert(adjScanResult == 1 && "Missing adjacency element");
-
-    std::getline(is, line);
-    assert(line == "property uint adjacency" && "Invalid adjacency property");
-
-    std::getline(is, line);
-    assert(line == "end_header" && "Header not properly terminated");
+    if (sscanf(readLine().c_str(), "element adjacency %u", &numAdjacency) != 1 || numAdjacency == 0)
+        throw std::runtime_error("Missing or empty PLY adjacency element");
+    if (readLine() != "property uint adjacency")
+        throw std::runtime_error("Invalid PLY adjacency property");
+    if (readLine() != "end_header")
+        throw std::runtime_error("PLY header not properly terminated");
 }
 
 void RadFoam::parseVertexData(std::istream &is)
@@ -52,8 +55,7 @@ void RadFoam::parseVertexData(std::istream &is)
     is.read(reinterpret_cast<char *>(rawVertices.data()),
             numVertices * sizeof(RawVertex));
 
-    assert((is.gcount() == numVertices * sizeof(RawVertex)) &&
-           "Vertex data incomplete");
+    if (!is) throw std::runtime_error("PLY vertex data incomplete");
 
     for (size_t i = 0; i < numVertices; ++i)
     {
@@ -72,7 +74,7 @@ void RadFoam::parseAdjacencyData(std::istream &is)
     is.read(reinterpret_cast<char *>(adjacency.data()),
             numAdjacency * sizeof(uint32_t));
 
-    assert((is.gcount() == numAdjacency * sizeof(uint32_t)) && "Adjacency data incomplete");
+    if (!is) throw std::runtime_error("PLY adjacency data incomplete");
 }
 
 RadFoam::RadFoam(std::shared_ptr<RadFoamVulkanArgs> pArgs)
@@ -80,7 +82,7 @@ RadFoam::RadFoam(std::shared_ptr<RadFoamVulkanArgs> pArgs)
     auto startTime = std::chrono::high_resolution_clock::now();
 
     std::ifstream ifs(pArgs->scenePath, std::ios::binary);
-    assert(ifs && ("Failed to open PLY file."));
+    if (!ifs) throw std::runtime_error("Could not open scene " + pArgs->scenePath);
 
     parseHeader(ifs);
     parseVertexData(ifs);
@@ -144,19 +146,35 @@ void AABBTree::buildAABBLeaves()
         {0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT}, // Vertex Buffer
         {1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT}  // AABB Buffer
     };
+#ifdef ANDROID_VERTEX_CHUNKS
+    bindings.erase(bindings.begin());
+    for (uint32_t binding = 2; binding < 6; ++binding)
+        bindings.push_back({binding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT});
+#endif
     auto set = std::make_shared<DescriptorSet>(bindings);
+#ifdef ANDROID_VERTEX_CHUNKS
+    bindVertexChunks(*set, *pModel, 2);
+#else
     set->bindBuffers(0, {pModel->getVertexBuffer()->getBuffer()});
+#endif
     set->bindBuffers(1, {aabbBuffer->getBuffer()});
 
     // Create compute pipeline
     std::vector<VkDescriptorSetLayout> descriptorSetLayouts{set->getDescriptorSetLayout()};
-    // std::vector<VkPushConstantRange> pushConstants;
+    std::vector<VkPushConstantRange> pushConstants;
+#ifdef ANDROID_VERTEX_CHUNKS
+    pushConstants.push_back({VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(uint32_t)});
+#endif
     auto pipeline = std::make_shared<ComputePipeline>(
-        shader->shaderModule, descriptorSetLayouts);
+        shader->shaderModule, descriptorSetLayouts, pushConstants);
     pipeline->addDescriptorSet(set);
 
     auto cmd = context.beginSingleTimeCommands();
     pipeline->bindDescriptorSets(cmd);
+#ifdef ANDROID_VERTEX_CHUNKS
+    uint32_t vertexCount = pModel->getNumVertices();
+    pipeline->pushConstants(cmd, VK_SHADER_STAGE_COMPUTE_BIT, sizeof(vertexCount), &vertexCount);
+#endif
     auto workGroups = ((1 << numLevels - 1) + 255) / 256;
     vkCmdDispatch(cmd, workGroups, 1, 1);
     context.endSingleTimeCommands(cmd);

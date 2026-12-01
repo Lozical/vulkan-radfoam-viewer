@@ -1,6 +1,8 @@
+#include "bonsai_camera.hpp"
+#include <cmath>
 #include "renderer.hpp"
 #include "radfoam.hpp"
-// #include "GLFWGeneral.h"
+#include <GLFW/glfw3.h>
 // #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #define GLM_ENABLE_EXPERIMENTAL
@@ -30,8 +32,7 @@ Renderer::Renderer(std::shared_ptr<RadFoamVulkanArgs> pArgs,
     data.T = glm::vec3(-3.1629207134246826, -0.6483269333839417, -0.17025022208690643);
 
     data.startPoint = pAABB->nearestNeighbor(data.T);
-    data.focal_x = 805.67529296875;
-    data.focal_y = 805.67529296875;
+    data.focal_x = data.focal_y = bonsai::referenceFocalLength * pArgs->windowWidth / bonsai::referenceWidth;
     data.width = pArgs->windowWidth;
     data.height = pArgs->windowHeight;
     data.maxSteps = 1024;
@@ -204,6 +205,10 @@ void Renderer::handleInput()
             glm::vec4(currentR[1], 0.0f),
             glm::vec4(currentR[2], 0.0f));
     }
+    static const auto orbitStart = std::chrono::steady_clock::now();
+    bonsai::orbitCamera(bonsai::orbitAngle(std::chrono::steady_clock::now() - orbitStart),
+                        0, bonsai::orbitRadius, data.T, data.R);
+    data.startPoint = pAABB->nearestNeighbor(data.T);
     uniformBuffer->uploadData(&data, sizeof(UniformData));
 }
 
